@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VDS 2025 — Анализ топ-50 стартапов</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0c0e;
+    --surface: #141416;
+    --surface2: #1c1c20;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0ede8;
+    --muted: rgba(240,237,232,0.45);
+    --accent: #e8ff47;
+    --accent2: #47e8c8;
+    --accent3: #ff6b47;
+    --accent4: #b447ff;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* GRID NOISE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  section { position: relative; z-index: 1; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: clamp(2rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .hero-bg-number {
+    position: absolute;
+    top: -2vw;
+    right: -2vw;
+    font-family: var(--font-display);
+    font-size: clamp(200px, 40vw, 520px);
+    color: rgba(232,255,71,0.04);
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.7s 0.2s forwards;
+  }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(64px, 13vw, 180px);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .hero-sub {
+    max-width: 540px;
+    font-size: clamp(15px, 1.8vw, 18px);
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 3rem;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .hero-stat-val {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .hero-stat-val.c1 { color: var(--accent); }
+  .hero-stat-val.c2 { color: var(--accent2); }
+  .hero-stat-val.c3 { color: var(--accent3); }
+
+  .hero-stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    padding: clamp(3rem, 8vw, 7rem) clamp(2rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::before {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 7vw, 96px);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    margin-bottom: 3rem;
+  }
+
+  /* ── SECTORS GRID ── */
+  .sectors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .sector-card {
+    background: var(--surface);
+    padding: 2rem 1.5rem;
+    transition: background 0.2s;
+    cursor: default;
+  }
+  .sector-card:hover { background: var(--surface2); }
+
+  .sector-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .sector-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .sector-pct {
+    font-family: var(--font-display);
+    font-size: 48px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .sector-name {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .sector-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .sector-examples {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+  }
+
+  /* ── BAR CHART ── */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2.5rem;
+  }
+  .chart-title {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── PATTERNS ── */
+  .patterns-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  @media (max-width: 700px) { .patterns-layout { grid-template-columns: 1fr; } }
+
+  .pattern-item {
+    background: var(--surface);
+    padding: 2.5rem 2rem;
+    transition: background 0.2s;
+  }
+  .pattern-item:hover { background: var(--surface2); }
+
+  .pattern-number {
+    font-family: var(--font-display);
+    font-size: 72px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+    opacity: 0.25;
+    margin-bottom: -0.3em;
+  }
+  .pattern-title {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .pattern-text {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .pattern-text strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* ── TECH PILLS ── */
+  .tech-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .tech-row {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .tech-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    min-width: 80px;
+  }
+  .tech-bar-outer {
+    flex: 1;
+    min-width: 180px;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .tech-bar-inner {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .tech-pct {
+    font-family: var(--font-display);
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    min-width: 55px;
+    text-align: right;
+  }
+
+  /* ── STARTUPS TABLE ── */
+  .startups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .startup-item {
+    background: var(--surface);
+    padding: 1.25rem 1.25rem;
+    transition: background 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .startup-item:hover { background: var(--surface2); }
+  .startup-item-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .startup-item-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .startup-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-top: 2px;
+    width: fit-content;
+  }
+  .badge-green  { background: rgba(29,158,117,0.15); color: #47e8c8; }
+  .badge-blue   { background: rgba(55,138,221,0.15); color: #7ec6ff; }
+  .badge-pink   { background: rgba(212,83,126,0.15); color: #ff8fc1; }
+  .badge-purple { background: rgba(127,119,221,0.15); color: #c4bfff; }
+  .badge-amber  { background: rgba(186,117,23,0.15); color: #ffc96b; }
+  .badge-red    { background: rgba(226,75,74,0.15); color: #ff9e9e; }
+
+  /* ── FOOTER ── */
+  .footer {
+    padding: clamp(2rem, 5vw, 4rem) clamp(2rem, 6vw, 5rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-brand {
+    font-family: var(--font-display);
+    font-size: 32px;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+  .footer-note {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ── DONUT ── */
+  .donut-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: center;
+  }
+  @media (max-width: 640px) { .donut-layout { grid-template-columns: 1fr; } }
+  .donut-wrap { position: relative; height: 260px; }
+  .stage-legend { display: flex; flex-direction: column; gap: 16px; }
+  .stage-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .stage-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .stage-name {
+    flex: 1;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .stage-val {
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-number">50</div>
+  <div class="hero-tag">VDS Startup Competition · Valencia 2025</div>
+  <h1>ТОП<em>50</em><br>СТАРТАПОВ</h1>
+  <p class="hero-sub">Анализ финалистов международного конкурса VDS 2025 — крупнейшего стартап-соревнования Европы. 1 246 заявок из 84 стран, 50 лучших.</p>
+  <div class="hero-stats">
+    <div>
+      <div class="hero-stat-val c1">1 246</div>
+      <div class="hero-stat-label">Заявок всего</div>
+    </div>
+    <div>
+      <div class="hero-stat-val c2">84</div>
+      <div class="hero-stat-label">Стран-участниц</div>
+    </div>
+    <div>
+      <div class="hero-stat-val c3">22</div>
+      <div class="hero-stat-label">Стран в топ-50</div>
+    </div>
+    <div>
+      <div class="hero-stat-val" style="color:var(--accent4)">~65%</div>
+      <div class="hero-stat-label">Используют AI</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTORS -->
+<section class="section">
+  <div class="section-label reveal">Направления</div>
+  <div class="section-title reveal">Самые<br>востребованные<br>секторы</div>
+
+  <div class="sectors-grid reveal">
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(29,158,117,0.12);">🌿</div>
+        <div class="sector-pct" style="color:var(--accent2)">32%</div>
+      </div>
+      <div class="sector-name">CleanTech / Energy / Sustainability</div>
+      <div class="sector-desc">Самый крупный кластер. Чистая вода, биопластики, углеродный след, солнечная энергия, водород, электродвигатели.</div>
+      <div class="sector-examples">
+        <span class="tag">ADBioplastics</span><span class="tag">Ainwater</span><span class="tag">Bluease</span>
+        <span class="tag">Melt Water</span><span class="tag">PowerUP</span><span class="tag">Sol Navitas</span>
+        <span class="tag">EVR Motors</span><span class="tag">Manie</span>
+      </div>
+    </div>
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(55,138,221,0.12);">💻</div>
+        <div class="sector-pct" style="color:#7ec6ff">26%</div>
+      </div>
+      <div class="sector-name">Software / SaaS / B2B</div>
+      <div class="sector-desc">Автоматизация бизнес-процессов: расходы, налоги, логистика, телеком-аналитика, промышленный IoT.</div>
+      <div class="sector-examples">
+        <span class="tag">Spendbase</span><span class="tag">TaxDown</span><span class="tag">TaxZap</span>
+        <span class="tag">IXON</span><span class="tag">EASHIP</span><span class="tag">Mlnetworks</span>
+        <span class="tag">Ciudadela</span>
+      </div>
+    </div>
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(212,83,126,0.12);">🏥</div>
+        <div class="sector-pct" style="color:#ff8fc1">20%</div>
+      </div>
+      <div class="sector-name">Health / MedTech / FemTech</div>
+      <div class="sector-desc">Диагностика, снижение административной нагрузки врачей, смешанная реальность в медицине, женское здоровье.</div>
+      <div class="sector-examples">
+        <span class="tag">Altum Sequencing</span><span class="tag">BloodFlow</span><span class="tag">Dana Assist</span>
+        <span class="tag">iPremom</span><span class="tag">E3A Healthcare</span><span class="tag">XARlabs</span>
+      </div>
+    </div>
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(127,119,221,0.12);">🚀</div>
+        <div class="sector-pct" style="color:#c4bfff">10%</div>
+      </div>
+      <div class="sector-name">Space / Aerospace / Defence</div>
+      <div class="sector-desc">Неожиданно высокая концентрация — новая волна NewSpace в Европе. Двигатели, полезные нагрузки, чипы для аэрокосмоса.</div>
+      <div class="sector-examples">
+        <span class="tag">Arkadia Space</span><span class="tag">Kreios Space</span><span class="tag">Spacebackend</span>
+        <span class="tag">SPHERICAL</span><span class="tag">HEMFH</span>
+      </div>
+    </div>
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(186,117,23,0.12);">🎓</div>
+        <div class="sector-pct" style="color:#ffc96b">6%</div>
+      </div>
+      <div class="sector-name">EdTech / Social / Accessibility</div>
+      <div class="sector-desc">Обучение программированию через игру, инклюзивные инструменты для людей с ограниченными возможностями, социальные платформы.</div>
+      <div class="sector-examples">
+        <span class="tag">Bit&amp;R</span><span class="tag">Key2enable</span><span class="tag">Vermut</span><span class="tag">Les Amis</span>
+      </div>
+    </div>
+
+    <div class="sector-card">
+      <div class="sector-card-top">
+        <div class="sector-icon" style="background:rgba(226,75,74,0.12);">💰</div>
+        <div class="sector-pct" style="color:#ff9e9e">6%</div>
+      </div>
+      <div class="sector-name">FinTech / DeFi / Analytics</div>
+      <div class="sector-desc">Мост между традиционными финансами и крипто, управление цифровыми активами, аналитика для клиентов.</div>
+      <div class="sector-examples">
+        <span class="tag">Credefi</span><span class="tag">&amp;VOLUME</span><span class="tag">Zefi</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="section">
+  <div class="section-label reveal">Технологии</div>
+  <div class="section-title reveal">Что<br>внутри</div>
+
+  <div class="tech-section reveal">
+    <div class="tech-row">
+      <div class="tech-label">AI / ML</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:65%; background:var(--accent);"></div></div>
+      <div class="tech-pct" style="color:var(--accent)">65%</div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-label">Big Data</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:42%; background:var(--accent2);"></div></div>
+      <div class="tech-pct" style="color:var(--accent2)">42%</div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-label">Cloud</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:35%; background:#7ec6ff;"></div></div>
+      <div class="tech-pct" style="color:#7ec6ff">35%</div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-label">Deep Tech</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:28%; background:var(--accent4);"></div></div>
+      <div class="tech-pct" style="color:var(--accent4)">28%</div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-label">Hardware</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:20%; background:var(--accent3);"></div></div>
+      <div class="tech-pct" style="color:var(--accent3)">20%</div>
+    </div>
+    <div class="tech-row">
+      <div class="tech-label">Blockchain</div>
+      <div class="tech-bar-outer"><div class="tech-bar-inner" style="width:8%; background:#ff8fc1;"></div></div>
+      <div class="tech-pct" style="color:#ff8fc1">8%</div>
+    </div>
+  </div>
+</section>
+
+<!-- STAGES -->
+<section class="section">
+  <div class="section-label reveal">Стадии развития</div>
+  <div class="section-title reveal">Зрелость<br>участников</div>
+
+  <div class="chart-wrap reveal">
+    <div class="donut-layout">
+      <div class="donut-wrap">
+        <canvas id="stageChart" role="img" aria-label="Stадии стартапов: Seed 36%, Series A 34%, Pre-Seed 14%, другие 16%">Seed 36%, Series A 34%, Pre-Seed 14%, другие 16%.</canvas>
+      </div>
+      <div class="stage-legend">
+        <div class="stage-row">
+          <div class="stage-dot" style="background:#e8ff47;"></div>
+          <div class="stage-name">Seed</div>
+          <div class="stage-val" style="color:#e8ff47;">36%</div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-dot" style="background:#47e8c8;"></div>
+          <div class="stage-name">Series A</div>
+          <div class="stage-val" style="color:#47e8c8;">34%</div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-dot" style="background:#b447ff;"></div>
+          <div class="stage-name">Pre-Seed</div>
+          <div class="stage-val" style="color:#b447ff;">14%</div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-dot" style="background:#555;"></div>
+          <div class="stage-name">Другие</div>
+          <div class="stage-val" style="color:#888;">16%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PATTERNS -->
+<section class="section">
+  <div class="section-label reveal">Общие признаки</div>
+  <div class="section-title reveal">Что<br>объединяет<br>финалистов</div>
+
+  <div class="patterns-layout reveal">
+    <div class="pattern-item">
+      <div class="pattern-number">01</div>
+      <div class="pattern-title">AI как входной билет</div>
+      <div class="pattern-text">Практически у каждого стартапа есть <strong>AI-ядро или AI-слой</strong> поверх основного продукта. Это уже не тренд — это фактически обязательное условие для попадания в топ.</div>
+    </div>
+    <div class="pattern-item">
+      <div class="pattern-number">02</div>
+      <div class="pattern-title">Гиперфокус на нишу</div>
+      <div class="pattern-text">Не «платформа для всего», а <strong>узкая конкретная проблема</strong>: оптимизация теплосетей, поиск лекарств между аптеками, жидкая биопсия. Чем уже — тем убедительнее.</div>
+    </div>
+    <div class="pattern-item">
+      <div class="pattern-number">03</div>
+      <div class="pattern-title">B2B или B2B2C</div>
+      <div class="pattern-text">Прямых потребительских приложений единицы. <strong>Бизнес-клиент</strong> — основной покупатель, что даёт более предсказуемую юнит-экономику и масштабируемость.</div>
+    </div>
+    <div class="pattern-item">
+      <div class="pattern-number">04</div>
+      <div class="pattern-title">Impact-фрейм</div>
+      <div class="pattern-text">Почти каждый стартап позиционирует себя через <strong>позитивное влияние на общество или планету</strong>. Коммерческий успех подаётся как следствие решения реальной проблемы.</div>
+    </div>
+    <div class="pattern-item">
+      <div class="pattern-number">05</div>
+      <div class="pattern-title">NewSpace-волна</div>
+      <div class="pattern-text"><strong>5 из 50 стартапов</strong> — в космосе и аэрокосмосе. Для конкурса такого масштаба это неожиданно высокая концентрация, говорящая о зрелости европейского NewSpace.</div>
+    </div>
+    <div class="pattern-item">
+      <div class="pattern-number">06</div>
+      <div class="pattern-title">Интернациональность</div>
+      <div class="pattern-text"><strong>64% финалистов — не из Испании</strong>. Лидеры по числу участников: Великобритания, США, Португалия, Украина, Италия, Эстония, Дания.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ALL 50 -->
+<section class="section">
+  <div class="section-label reveal">Полный список</div>
+  <div class="section-title reveal">Все 50<br>финалистов</div>
+
+  <div class="startups-grid reveal">
+    <div class="startup-item"><div class="startup-item-name">ADBioplastics</div><div class="startup-item-desc">Биопластики и добавки на основе PLA</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Ainwater</div><div class="startup-item-desc">AI + digital twins для очистки воды</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Altum Sequencing</div><div class="startup-item-desc">Жидкая биопсия и диагностика рака</div><span class="startup-badge badge-pink">MedTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Arkadia Space</div><div class="startup-item-desc">Двигатели на зелёном топливе</div><span class="startup-badge badge-purple">Space</span></div>
+    <div class="startup-item"><div class="startup-item-name">Bit&amp;R</div><div class="startup-item-desc">AI-платформа обучения программированию для детей</div><span class="startup-badge badge-amber">EdTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">BloodFlow</div><div class="startup-item-desc">AI-автоматизация в здравоохранении</div><span class="startup-badge badge-pink">MedTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Bluease</div><div class="startup-item-desc">Углеродный след и план устойчивости</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Breakevent</div><div class="startup-item-desc">Технологии для организации мероприятий</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">CETO Innovation</div><div class="startup-item-desc">Предиктивное обслуживание теплосетей</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Ciudadela</div><div class="startup-item-desc">AI-SaaS для административных фирм</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">Credefi</div><div class="startup-item-desc">DeFi с обеспечением реальными активами</div><span class="startup-badge badge-red">FinTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Dana Assist</div><div class="startup-item-desc">Снижение бюрократии для врачей</div><span class="startup-badge badge-pink">MedTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Deliverance Enterprises</div><div class="startup-item-desc">Инновационные технологические решения</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">E3A Healthcare</div><div class="startup-item-desc">AI-устройства для женского здоровья</div><span class="startup-badge badge-pink">FemTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">EASHIP</div><div class="startup-item-desc">TMS для производителей</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">EVR Motors</div><div class="startup-item-desc">Лёгкий электродвигатель нового поколения</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Exclusible</div><div class="startup-item-desc">Студия иммерсивных технологий и игр</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">Fastfest</div><div class="startup-item-desc">Инновационные продукты для фестивалей</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">FoodFix Tech</div><div class="startup-item-desc">Соцсеть — от рецептов к реальным блюдам</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">HEMFH</div><div class="startup-item-desc">Летающие амфибийные вездеходы</div><span class="startup-badge badge-purple">Aerospace</span></div>
+    <div class="startup-item"><div class="startup-item-name">Hoop Carpool</div><div class="startup-item-desc">Корпоративный карпулинг</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Hotel Treats</div><div class="startup-item-desc">Продажа люксовых ваучеров отелей</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">iPremom</div><div class="startup-item-desc">Молекулярная диагностика болезней беременности</div><span class="startup-badge badge-pink">FemTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">IXON</div><div class="startup-item-desc">IoT и удалённый доступ для машиностроения</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">Key2enable</div><div class="startup-item-desc">Инклюзивные инструменты коммуникации</div><span class="startup-badge badge-amber">Accessibility</span></div>
+    <div class="startup-item"><div class="startup-item-name">Kreios Space</div><div class="startup-item-desc">Электрические двигатели для спутников</div><span class="startup-badge badge-purple">Space</span></div>
+    <div class="startup-item"><div class="startup-item-name">Latitudo 40</div><div class="startup-item-desc">Геопространственная аналитика из спутников</div><span class="startup-badge badge-purple">Space</span></div>
+    <div class="startup-item"><div class="startup-item-name">Les Amis</div><div class="startup-item-desc">Приложение для реальных встреч</div><span class="startup-badge badge-amber">Social</span></div>
+    <div class="startup-item"><div class="startup-item-name">LUDA Partners</div><div class="startup-item-desc">Нейросеть для поиска лекарств между аптеками</div><span class="startup-badge badge-pink">MedTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Manie</div><div class="startup-item-desc">Оптимизация потребления энергии</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Melt Water</div><div class="startup-item-desc">Очистка воды через заморозку</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Mlnetworks</div><div class="startup-item-desc">Аналитика и оптимизация для телекомов</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">Nampya Farmers Market</div><div class="startup-item-desc">Цифровой агрорынок в Африке</div><span class="startup-badge badge-green">AgriTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Oriane</div><div class="startup-item-desc">Аналитика охвата контента для брендов</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">PowerUP Energy Tech</div><div class="startup-item-desc">Водородные резервные генераторы</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Seenapse</div><div class="startup-item-desc">AI для генерации дивергентных идей</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">Shouter ApS</div><div class="startup-item-desc">Маркетплейс задач и услуг</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">XARlabs (simXAR)</div><div class="startup-item-desc">Mixed reality симуляции для медиков</div><span class="startup-badge badge-pink">MedTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Sol Navitas</div><div class="startup-item-desc">Солнечная вентиляция помещений</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Spacebackend</div><div class="startup-item-desc">Cloud-платформа для спутниковых компаний</div><span class="startup-badge badge-purple">Space</span></div>
+    <div class="startup-item"><div class="startup-item-name">Spendbase</div><div class="startup-item-desc">Платформа управления расходами компании</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">SPHERICAL</div><div class="startup-item-desc">Полупроводниковые системы для аэрокосмоса</div><span class="startup-badge badge-purple">Aerospace</span></div>
+    <div class="startup-item"><div class="startup-item-name">STIK</div><div class="startup-item-desc">AR-трансформация объектов в соцсетях</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">TaxDown</div><div class="startup-item-desc">Оптимизация налогов для физлиц</div><span class="startup-badge badge-red">FinTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">TaxZap</div><div class="startup-item-desc">AI-категоризация расходов через Open Banking</div><span class="startup-badge badge-red">FinTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">TechnoCarbon</div><div class="startup-item-desc">Высокопрочные материалы CarbonFibreStone</div><span class="startup-badge badge-green">CleanTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Vermut</div><div class="startup-item-desc">Социальная платформа для людей 55+</div><span class="startup-badge badge-amber">Social</span></div>
+    <div class="startup-item"><div class="startup-item-name">Zefi</div><div class="startup-item-desc">Клиентская аналитика</div><span class="startup-badge badge-red">FinTech</span></div>
+    <div class="startup-item"><div class="startup-item-name">Zibra AI</div><div class="startup-item-desc">AI для 3D и VFX в играх и кино</div><span class="startup-badge badge-blue">Software</span></div>
+    <div class="startup-item"><div class="startup-item-name">&amp;VOLUME</div><div class="startup-item-desc">AI-агенты для управления крипто-портфелем</div><span class="startup-badge badge-red">DeFi</span></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-brand">VDS 2025</div>
+  <div class="footer-note">Valencia · 22–23 October 2025 · vds.tech</div>
+</footer>
+
+<script>
+new Chart(document.getElementById('stageChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Seed', 'Series A', 'Pre-Seed', 'Другие'],
+    datasets: [{
+      data: [36, 34, 14, 16],
+      backgroundColor: ['#e8ff47','#47e8c8','#b447ff','#333'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '70%',
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` } } }
+  }
+});
+
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      obs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>
